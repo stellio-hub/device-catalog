@@ -420,6 +420,29 @@ There are specific fields for each communication protocol.
 
 There can also be specific fields for each device model defined in their own config file.
 
+## ChirpStack gateway monitoring
+
+`networks/Chirpstack/gateway_status.py` detects ChirpStack gateways going offline or coming back online.
+
+```sh
+CHIRPSTACK_API_TOKEN=<admin_api_key> python networks/Chirpstack/gateway_status.py <server> <state_file> [offline_after_minutes]
+```
+
+* `CHIRPSTACK_API_TOKEN` (environment variable): ChirpStack **admin** API key, required to list the gateways of all tenants. It is passed through the environment so that it does not appear in process lists, nor in the NiFi FlowFile attributes and provenance (`execution.command.args`)
+* `server`: ChirpStack gRPC API address, e.g. `chirpstack:8080`
+* `state_file`: JSON file storing the last known state of each gateway, created if missing
+* `offline_after_minutes`: a gateway not seen for longer than this is considered offline (default: `15`)
+
+Each run compares the current gateway list with the state file, then updates it:
+
+* Only status changes are reported (offline / back online), grouped in a single plain-text message printed on stdout. Nothing is printed when nothing changed.
+* Gateways that were never seen are ignored. On the first run, gateways that are already offline are reported once.
+* If the ChirpStack API cannot be reached, this is reported once, then once again when it is reachable again.
+
+It is meant to be run periodically, e.g. by a NiFi `ExecuteStreamCommand` processor every 5 minutes (with a single concurrent task), whose output is sent by email (`PutEmail`) only when not empty (`${fileSize:gt(0)}`). The detection delay is at most `offline_after_minutes` plus the run interval.
+
+In NiFi, store the API key as a **sensitive** parameter (e.g. `chirpstack_admin_api_key`) and add a sensitive dynamic property `CHIRPSTACK_API_TOKEN` = `#{chirpstack_admin_api_key}` on the `ExecuteStreamCommand` processor: its dynamic properties are passed to the script as environment variables.
+
 ## Contribute
 
 This catalog aims at being a collaborative space in which contributions from the community of users are very welcomed. 
