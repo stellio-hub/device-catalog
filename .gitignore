@@ -1,3 +1,7 @@
 # dependencies
 /node_modules
 *.sh
+
+# gateway_status.py state file (runtime data, kept next to the script)
+networks/Chirpstack/gateway_status_state.json
+networks/Chirpstack/gateway_status_state.json.tmp
